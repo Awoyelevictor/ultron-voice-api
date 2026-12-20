@@ -486,7 +486,7 @@ async def developer_generate_speech(data: SpeechRequest, authorization: str = He
     if not text:
         raise HTTPException(status_code=400, detail="Enter some text first")
     if data.lang not in SUPPORTED_LANGUAGES:
-        raise HTTPException(status_code=400, detail="Choose Yoruba, Hausa, Igbo, or Nigerian Pidgin.")
+        raise HTTPException(status_code=400, detail="Choose English, Yoruba, Hausa, or Igbo.")
     timeout = httpx.Timeout(connect=15.0, read=100.0, write=45.0, pool=15.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
         key_row, headers = await get_api_key_owner(client, raw_key)
@@ -607,7 +607,7 @@ async def generate_speech(data: SpeechRequest, authorization: str = Header(defau
     if not text:
         raise HTTPException(status_code=400, detail="Enter some text first")
     if data.lang not in SUPPORTED_LANGUAGES:
-        raise HTTPException(status_code=400, detail="Choose Yoruba, Hausa, Igbo, or Nigerian Pidgin.")
+        raise HTTPException(status_code=400, detail="Choose English, Yoruba, Hausa, or Igbo.")
 
     timeout = httpx.Timeout(connect=15.0, read=100.0, write=45.0, pool=15.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as client:
