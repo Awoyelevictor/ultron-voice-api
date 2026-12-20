@@ -4,6 +4,9 @@ import io
 import hashlib
 import logging
 import os
+import random
+import re
+import struct
 import time
 import uuid
 import wave
@@ -89,6 +92,143 @@ class LegacySpeechRequest(BaseModel):
     lang: str = "eng"
 
 
+
+
+
+VOCALISATION_TAG_PATTERN = re.compile(r"\[(laugh|cough|sigh|sneeze|groan)\]", re.IGNORECASE)
+VOCALISATION_DIR = os.path.join(os.path.dirname(__file__), "assets", "vocalisations")
+VOCAL_AUDIO_RATE = 24000
+
+
+def parse_sonivox_text(text: str) -> list[dict]:
+    """Split supported bracket tags from speech while preserving their order."""
+    segments = []
+    cursor = 0
+    for match in VOCALISATION_TAG_PATTERN.finditer(text):
+        speech = text[cursor:match.start()]
+        if speech.strip():
+            segments.append({"type": "speech", "text": speech.strip()})
+        segments.append({"type": "vocalisation", "event": match.group(1).lower()})
+        cursor = match.end()
+    tail = text[cursor:]
+    if tail.strip():
+        segments.append({"type": "speech", "text": tail.strip()})
+    return segments
+
+
+def _wav_to_mono_16k_samples(audio: bytes) -> tuple[list[int], int]:
+    """Decode uncompressed PCM WAV to mono signed 16-bit samples."""
+    try:
+        with wave.open(io.BytesIO(audio), "rb") as wav:
+            channels = wav.getnchannels()
+            rate = wav.getframerate()
+            width = wav.getsampwidth()
+            frames = wav.readframes(wav.getnframes())
+            if wav.getcomptype() != "NONE" or channels not in (1, 2) or width not in (1, 2, 3, 4):
+                raise wave.Error("Unsupported PCM format")
+            if not rate or len(frames) % (channels * width):
+                raise wave.Error("Invalid PCM frame data")
+    except (wave.Error, EOFError, OSError) as exc:
+        raise HTTPException(status_code=502, detail="A speech or vocalisation WAV could not be decoded") from exc
+
+    samples = []
+    frame_size = channels * width
+    for offset in range(0, len(frames), frame_size):
+        total = 0
+        for channel in range(channels):
+            start = offset + channel * width
+            raw = frames[start:start + width]
+            if width == 1:
+                value = raw[0] - 128
+                value = int(value * 256)
+            else:
+                value = int.from_bytes(raw, "little", signed=True)
+                value = int(value / (1 << (width * 8 - 16)))
+            total += value
+        mono = int(total / channels)
+        samples.append(max(-32768, min(32767, mono)))
+    return samples, rate
+
+
+def _resample_mono(samples: list[int], source_rate: int, target_rate: int) -> list[int]:
+    if source_rate == target_rate or not samples:
+        return samples
+    output_length = max(1, round(len(samples) * target_rate / source_rate))
+    result = []
+    scale = source_rate / target_rate
+    last = len(samples) - 1
+    for index in range(output_length):
+        position = index * scale
+        left = min(int(position), last)
+        right = min(left + 1, last)
+        fraction = position - left
+        value = round(samples[left] * (1.0 - fraction) + samples[right] * fraction)
+        result.append(max(-32768, min(32767, value)))
+    return result
+
+
+def _make_sonivox_wav(sample_segments: list[list[int]]) -> bytes:
+    combined = []
+    gap = [0] * 720  # 30 ms between segments to avoid hard joins.
+    for segment in sample_segments:
+        if not segment:
+            continue
+        if combined:
+            combined.extend(gap)
+        combined.extend(segment)
+    if not combined:
+        raise HTTPException(status_code=502, detail="No audio segments were generated")
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(VOCAL_AUDIO_RATE)
+        wav.writeframes(struct.pack("<" + "h" * len(combined), *combined))
+    return output.getvalue()
+
+
+def _load_vocalisation_audio(event: str) -> bytes:
+    folder = os.path.join(VOCALISATION_DIR, event)
+    try:
+        files = [
+            os.path.join(folder, name)
+            for name in os.listdir(folder)
+            if name.lower().endswith(".wav") and os.path.isfile(os.path.join(folder, name))
+        ]
+    except OSError as exc:
+        logger.error("Vocalisation folder unavailable for %s", event)
+        raise HTTPException(status_code=503, detail=f"The {event} audio library is unavailable") from exc
+    if not files:
+        raise HTTPException(status_code=503, detail=f"No recordings are available for [{event}]")
+    with open(random.choice(files), "rb") as audio_file:
+        return audio_file.read()
+
+
+async def synthesize_sonivox_audio(
+    client: httpx.AsyncClient, text: str, lang: str, reference_audio: bytes
+) -> bytes:
+    """Synthesize speech and insert bundled recordings for supported vocalisation tags."""
+    segments = parse_sonivox_text(text)
+    if not any(segment["type"] == "vocalisation" for segment in segments):
+        return await synthesize_hf_model_audio(client, text, lang, reference_audio)
+
+    audio_segments = []
+    for segment in segments:
+        if segment["type"] == "speech":
+            audio = await synthesize_hf_model_audio(
+                client, segment["text"], lang, reference_audio
+            )
+        else:
+            audio = _load_vocalisation_audio(segment["event"])
+        samples, sample_rate = _wav_to_mono_16k_samples(audio)
+        audio_segments.append(_resample_mono(samples, sample_rate, VOCAL_AUDIO_RATE))
+
+    result = _make_sonivox_wav(audio_segments)
+    logger.info(
+        "SONIVOX vocalisation tags inserted: %s",
+        [segment["event"] for segment in segments if segment["type"] == "vocalisation"],
+    )
+    return result
 
 
 def inspect_generated_wav(audio: bytes) -> dict:
@@ -364,7 +504,7 @@ async def developer_generate_speech(data: SpeechRequest, authorization: str = He
         if not reserve.json().get("allowed"):
             raise HTTPException(status_code=402, detail="Monthly free character allowance exhausted")
         try:
-            audio = await synthesize_hf_model_audio(client, text, data.lang, voice_reference)
+            audio = await synthesize_sonivox_audio(client, text, data.lang, voice_reference)
             audio_info = inspect_generated_wav(audio)
             duration_ms = audio_info["duration_ms"]
             generation_id = str(uuid.uuid4())
@@ -475,7 +615,7 @@ async def generate_speech(data: SpeechRequest, authorization: str = Header(defau
 
         try:
             started = time.monotonic()
-            audio = await synthesize_hf_model_audio(client, text, data.lang, voice_reference)
+            audio = await synthesize_sonivox_audio(client, text, data.lang, voice_reference)
             audio_info = inspect_generated_wav(audio)
             duration_ms = audio_info["duration_ms"]
 
