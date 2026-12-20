@@ -362,3 +362,176 @@ textarea:focus,select:focus{border-color:#6687ed;box-shadow:0 0 0 3px #315ee815}
 .auth-brand>strong span{color:#315ee8}
 .brand{gap:10px}
 .brand>span:last-child{font-weight:750;letter-spacing:1.3px}
+
+
+/* SONIVOX workspace redesign — clearer hierarchy, stronger studio focus */
+:root{
+  --bg:#f4f6fa;
+  --panel:#fff;
+  --line:#e6eaf2;
+  --blue:#315ee8;
+  --cyan:#16a6a0;
+}
+body{background:#f4f6fa}
+.sidebar{
+  width:258px;padding:28px 19px 20px;background:#111a2b;color:#f4f7ff;
+  border-right:0;box-shadow:8px 0 32px #14213b12
+}
+.brand{color:#f7f9ff;padding-bottom:52px}
+.brand-accent{color:#83a8ff}
+.workspace-label{color:#8290aa}
+.nav{gap:7px}
+.nav-link{min-height:45px;padding:12px 14px;color:#aab5c9;border-radius:10px}
+.nav-link:hover{background:#1b2942;color:#fff;box-shadow:none}
+.nav-link.active{background:linear-gradient(100deg,#29457a,#1d3155);color:#fff;box-shadow:inset 3px 0 #6f98ff}
+.nav-icon{color:#91b2ff}
+.plan-card{background:linear-gradient(145deg,#1b2c4a,#172238);border-color:#30466b}
+.plan-top{color:#a9c4ff}
+.plan-card p{color:#b0bdd2}
+.text-button{color:#9bb8ff}
+.profile{border-color:#2c3b56}
+.profile-copy strong{color:#f0f4fc}
+.profile-copy small{color:#8e9db6}
+.avatar,.user-chip{background:#263b60;color:#c7d8ff;border-color:#3b5685}
+.main{margin-left:258px;background:#f4f6fa}
+.topbar{
+  height:68px;position:sticky;top:0;z-index:4;padding:0 clamp(22px,4vw,54px);
+  background:#ffffffed;border-color:#e7eaf0;backdrop-filter:blur(18px)
+}
+.page{max-width:1440px;padding:38px clamp(22px,4vw,54px) 24px}
+.welcome-row{
+  position:relative;isolation:isolate;overflow:hidden;align-items:center;
+  min-height:190px;margin-bottom:22px;padding:30px 34px;border:1px solid #dce5fb;
+  border-radius:19px;background:linear-gradient(112deg,#fff 0%,#f7f9ff 58%,#edf3ff 100%);
+  box-shadow:0 12px 35px #294a8b0a
+}
+.welcome-row:after{
+  content:"";position:absolute;z-index:-1;width:280px;height:280px;right:5%;top:-150px;
+  border:1px solid #315ee817;border-radius:50%;
+  box-shadow:0 0 0 28px #315ee808,0 0 0 58px #315ee806,0 0 0 90px #315ee804
+}
+.welcome-row>div:first-child{max-width:650px}
+.welcome-row .eyebrow{color:#315ee8}
+.welcome-row h1{font-size:clamp(32px,3.5vw,46px);letter-spacing:-2px;margin:12px 0 10px}
+.welcome-row .subheading{font-size:14px;max-width:510px;color:#69758a}
+.date-chip{align-self:flex-start;margin-top:3px;border:1px solid #d9e3f7;background:#fff;color:#4c5d7a}
+.stats-grid{gap:13px;margin-bottom:14px}
+.stat-card{
+  position:relative;overflow:hidden;min-height:112px;padding:17px 19px 15px;
+  border:1px solid #e6eaf2;border-radius:13px;background:#fff;
+  box-shadow:0 5px 18px #1c2d4a05
+}
+.stat-card:after{content:"";position:absolute;right:0;top:0;width:3px;height:100%;background:linear-gradient(#315ee8,#19a6a0);opacity:.75}
+.stat-label{font-size:9px;color:#7d8798}
+.stat-value{font-size:29px;color:#17233b;margin:9px 0 1px}
+.stat-note{color:#8b95a5}
+.usage-card{
+  gap:26px;padding:16px 20px;margin:0 0 19px;border-radius:13px;
+  border:1px solid #e3e8f1;background:#fff;box-shadow:0 5px 18px #1c2d4a05
+}
+.usage-copy strong{font-size:16px;color:#1a2740}
+.usage-copy p{color:#7c8799}
+.usage-meter-track{background:#edf1f7}
+.usage-meter-track span{background:linear-gradient(90deg,#315ee8,#18a6a0)}
+.studio-layout{grid-template-columns:minmax(0,1.28fr) minmax(290px,.82fr);gap:15px}
+.panel{border:1px solid #e5eaf2;border-radius:15px;background:#fff;box-shadow:0 7px 25px #1c2d4a07}
+.composer{padding:25px}
+.panel-heading{margin-bottom:22px}
+.panel-heading h2{font-size:21px;color:#192640}
+.panel-heading .eyebrow{color:#315ee8}
+.soft-tag{background:#f3f6ff;border-color:#e1e8fa;color:#3155c8}
+.field-label{color:#56647b}
+textarea{
+  min-height:165px;padding:16px;border:1px solid #dfe5ef;border-radius:11px;
+  background:#fafbfe;color:#18243a;font-size:13px;line-height:1.75
+}
+textarea:focus,select:focus{border-color:#6d8bea;box-shadow:0 0 0 4px #315ee812}
+.field-row{margin:17px 0 19px}
+.field-group select{height:44px;padding:0 13px;border:1px solid #dfe5ef;border-radius:9px;background:#fafbfe;color:#24314a}
+.primary-button{min-height:45px;border-radius:10px;background:linear-gradient(105deg,#315ee8,#426fe9);box-shadow:0 8px 18px #315ee824}
+.primary-button:hover:not(:disabled){background:#254fd5;box-shadow:0 10px 22px #315ee82b}
+.microcopy{color:#8b95a5}
+.output-panel{min-height:390px;padding:25px;background:linear-gradient(160deg,#fff,#f8faff)}
+.output-panel .panel-heading{margin-bottom:10px}
+.output-icon{width:38px;height:38px;display:grid;place-items:center;border:1px solid #dfe7fb;border-radius:11px;background:#eef3ff}
+.empty-audio{margin:auto 0 19px}
+.audio-orb{width:74px;height:74px;background:linear-gradient(145deg,#eaf0ff,#f4f7ff);border:1px solid #dbe5ff;color:#315ee8;box-shadow:0 8px 22px #315ee812;font-size:26px}
+.empty-audio strong{font-size:14px;color:#1d2b45}
+.empty-audio p{font-size:11px;color:#7d899c}
+.waveform{height:38px;gap:5px}
+.waveform i{width:4px;background:#9db4f4;border-radius:8px}
+.output-footer{border-color:#e7ebf2;color:#929bac}
+.bottom-banner{
+  margin-top:15px;padding:17px 20px;border:1px solid #dce5fb;border-radius:13px;
+  background:linear-gradient(100deg,#edf2ff,#f7f9ff)
+}
+.bottom-banner strong{color:#1e3158}
+.bottom-banner p{color:#72809a}
+.banner-symbol{background:#fff;border:1px solid #dce5fb;color:#315ee8}
+.secondary-button{border-radius:9px;border-color:#d9e1f0;background:#fff;color:#3155c8}
+.secondary-button:hover{background:#f5f7ff;border-color:#b9c9ef}
+.page-heading h1{font-size:clamp(30px,3vw,40px)}
+.upload-panel{border:1px solid #e4e9f2;border-radius:15px;background:#fff;box-shadow:0 7px 24px #1c2d4a06}
+.upload-art{border:1px solid #e0e8fb;border-radius:12px;background:linear-gradient(145deg,#edf2ff,#f8faff)}
+.upload-wave{color:#426fe9;text-shadow:0 0 28px #6f94f433}
+.upload-copy h2{font-size:22px;color:#1b2943}
+.upload-copy p{color:#6f7c91}
+.upload-specs span{background:#f6f8fc;border-color:#e7ebf2;color:#68758b}
+.section-title-row h2{font-size:19px;color:#1c2942}
+.empty-library{border-color:#dfe5ef;background:#fff;border-radius:14px}
+.empty-icon{background:#eef3ff;border-color:#dce6ff;color:#315ee8}
+.empty-library strong{color:#1e2b45}
+.empty-library p{color:#7f8a9c}
+.notice-card{background:#f0f4ff;border-color:#dce5fb;border-radius:13px}
+.notice-card strong{color:#263c75}
+.notice-card p{color:#6f7d98}
+.api-docs{padding:25px}
+.api-docs h2{font-size:22px;color:#1d2a43}
+.api-docs h3{color:#25334d;border-color:#e7eaf0}
+.api-docs pre,.docs-endpoint,.key-copy-row code{background:#f6f8fc;border-color:#e2e7ef;color:#34415a}
+.docs-table th{background:#f4f6fb}
+.about-sonivox{margin-top:25px;border-radius:15px}
+.footer{border-color:#e5e9f0;color:#929aaa}
+@media(max-width:1050px){
+  .sidebar{width:230px}
+  .main{margin-left:230px}
+  .studio-layout{grid-template-columns:1fr}
+  .output-panel{min-height:300px}
+}
+@media(max-width:720px){
+  .sidebar{width:258px;background:#111a2b;box-shadow:15px 0 45px #17203330}
+  .main{margin-left:0}
+  .topbar{height:62px;padding:0 16px}
+  .mobile-menu{color:#34415a}
+  .page{padding:22px 16px 18px}
+  .welcome-row{min-height:0;padding:24px 20px;align-items:flex-start;gap:15px;border-radius:15px}
+  .welcome-row h1{font-size:31px;letter-spacing:-1.3px}
+  .welcome-row .subheading{font-size:12px}
+  .date-chip{display:inline-flex;font-size:8px;padding:7px 8px}
+  .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .stat-card{min-width:0;min-height:94px;padding:12px 9px}
+  .stat-label{font-size:7px;letter-spacing:.35px}
+  .stat-label span{font-size:12px}
+  .stat-value{font-size:22px;margin:8px 0 1px}
+  .stat-note{font-size:8px;line-height:1.35}
+  .usage-card{gap:10px;padding:14px}
+  .usage-copy{min-width:calc(100% - 60px)}
+  .usage-copy strong{font-size:14px}
+  .usage-meter{width:100%;order:3}
+  .free-pill{margin-left:auto}
+  .composer,.output-panel{padding:18px}
+  .field-row{grid-template-columns:1fr 1fr}
+  .bottom-banner{gap:11px}
+  .bottom-banner .secondary-button{margin-left:0;width:100%}
+  .page-heading{align-items:flex-start}
+  .upload-panel{padding:17px}
+}
+@media(max-width:390px){
+  .welcome-row{padding:20px 16px}
+  .welcome-row h1{font-size:27px}
+  .stats-grid{gap:5px}
+  .stat-card{padding:10px 7px}
+  .stat-label{font-size:6.5px}
+  .stat-value{font-size:20px}
+  .field-row{grid-template-columns:1fr}
+}
