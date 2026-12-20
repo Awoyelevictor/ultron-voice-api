@@ -348,3 +348,17 @@ textarea:focus,select:focus{border-color:#6687ed;box-shadow:0 0 0 3px #315ee815}
  .status-pill{font-size:9px;padding:6px 8px}
  .about-sonivox{padding:19px}
 }
+
+/* Original SONIVOX mark: phoenix flame + sound pulse */
+.brand-mark{
+ width:38px;height:38px;flex:0 0 38px;padding:0;display:grid;place-items:center;
+ border:0;border-radius:11px;background:transparent;box-shadow:none;color:inherit;
+}
+.brand-mark:before,.brand-mark:after{content:none!important;display:none!important}
+.sonivox-symbol{display:block;width:100%;height:100%;overflow:visible}
+.auth-brand{gap:10px}
+.auth-brand .brand-mark{width:40px;height:40px;flex-basis:40px}
+.auth-brand>strong{font-weight:750;letter-spacing:1.25px}
+.auth-brand>strong span{color:#315ee8}
+.brand{gap:10px}
+.brand>span:last-child{font-weight:750;letter-spacing:1.3px}
