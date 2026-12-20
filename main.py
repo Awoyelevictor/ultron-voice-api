@@ -68,7 +68,7 @@ async def synthesize_hf_model_audio(
                 temp_input.write(reference_audio)
                 temp_input_path = temp_input.name
 
-            gradio = Client(HF_TTS_SPACE_ID, hf_token=HF_TTS_INFERENCE_TOKEN, verbose=False)
+            gradio = Client(HF_TTS_SPACE_ID, token=HF_TTS_INFERENCE_TOKEN, verbose=False)
             result = gradio.predict(
                 audio=handle_file(temp_input_path),
                 message=text,
