@@ -29,51 +29,88 @@ TTS_API = os.getenv(
 ).rstrip("/")
 API_SECRET = os.getenv("ULTRON_VOICE_SECRET", "")
 
-HF_TTS_INFERENCE_URL = os.getenv("HF_TTS_INFERENCE_URL", "").rstrip("/")
 HF_TTS_INFERENCE_TOKEN = os.getenv("HF_TTS_INFERENCE_TOKEN", "").strip()
-SUPPORTED_LANGUAGES = {"yor": "yo", "hau": "ha", "ibo": "ig", "pcm": "pcm"}
+HF_TTS_SPACE_ID = os.getenv("HF_TTS_SPACE_ID", "phoenix1406/sonivox-vocal-studio").strip()
+SUPPORTED_LANGUAGES = {
+    "eng": "English",
+    "yor": "Yoruba",
+    "hau": "Hausa",
+    "ibo": "Igbo",
+}
 
 
 async def synthesize_hf_model_audio(
     client: httpx.AsyncClient, text: str, lang: str, reference_audio: bytes
 ) -> bytes:
-    """Generate cloned speech through SONIVOX's private Hugging Face model service."""
-    if not HF_TTS_INFERENCE_URL or not HF_TTS_INFERENCE_TOKEN:
+    """Generate cloned speech through the private SONIVOX Gradio Space."""
+    if not HF_TTS_INFERENCE_TOKEN:
         raise HTTPException(
             status_code=503,
-            detail="Hugging Face voice inference is not configured. Set HF_TTS_INFERENCE_URL and HF_TTS_INFERENCE_TOKEN.",
+            detail="Hugging Face is not configured. Add HF_TTS_INFERENCE_TOKEN to the Render environment.",
         )
     language = SUPPORTED_LANGUAGES.get(lang)
     if not language:
-        raise HTTPException(status_code=400, detail="Choose Yoruba, Hausa, Igbo, or Nigerian Pidgin.")
+        raise HTTPException(
+            status_code=400,
+            detail="This voice service supports English, Yoruba, Hausa, and Igbo. Nigerian Pidgin is not available in the connected Space.",
+        )
     if not reference_audio:
         raise HTTPException(status_code=400, detail="The selected voice sample is empty.")
 
+    def _run_gradio_inference() -> bytes:
+        import os
+        import tempfile
+        from gradio_client import Client, handle_file
+
+        temp_input_path = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as temp_input:
+                temp_input.write(reference_audio)
+                temp_input_path = temp_input.name
+
+            gradio = Client(HF_TTS_SPACE_ID, hf_token=HF_TTS_INFERENCE_TOKEN, verbose=False)
+            result = gradio.predict(
+                audio=handle_file(temp_input_path),
+                message=text,
+                lang=language,
+                api_name="/lambda",
+            )
+            if not isinstance(result, (tuple, list)) or not result:
+                raise RuntimeError("Gradio returned an unexpected response")
+            output = result[0]
+            if isinstance(output, dict):
+                output = output.get("path") or output.get("url")
+            if not isinstance(output, str) or not output:
+                raise RuntimeError("Gradio did not return an audio file path")
+            if os.path.isfile(output):
+                with open(output, "rb") as generated:
+                    audio_bytes = generated.read()
+            elif output.startswith(("http://", "https://")):
+                import httpx as sync_httpx
+                response = sync_httpx.get(output, timeout=30.0)
+                response.raise_for_status()
+                audio_bytes = response.content
+            else:
+                raise RuntimeError("Gradio returned an inaccessible audio file")
+            if not audio_bytes:
+                raise RuntimeError("Gradio returned an empty audio file")
+            return audio_bytes
+        finally:
+            if temp_input_path and os.path.exists(temp_input_path):
+                os.unlink(temp_input_path)
+
     try:
-        response = await client.post(
-            f"{HF_TTS_INFERENCE_URL}/v1/clone",
-            headers={"Authorization": f"Bearer {HF_TTS_INFERENCE_TOKEN}"},
-            data={"text": text, "language": language},
-            files={"reference_audio": ("reference.wav", reference_audio, "audio/wav")},
-        )
-        if response.status_code in (401, 403):
-            logger.error("Hugging Face inference service rejected SONIVOX authentication")
-            raise HTTPException(status_code=503, detail="Voice inference service authentication failed.")
-        if response.status_code == 429:
-            raise HTTPException(status_code=503, detail="Voice inference service is busy. Please retry shortly.")
-        if response.status_code >= 400:
-            logger.warning("Hugging Face inference returned HTTP %s: %s", response.status_code, response.text[:300])
-            raise HTTPException(status_code=502, detail="The voice model could not generate this audio.")
-        if not response.content:
-            raise HTTPException(status_code=502, detail="The voice model returned an empty audio response.")
-        return response.content
+        return await asyncio.wait_for(asyncio.to_thread(_run_gradio_inference), timeout=120.0)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(status_code=504, detail="Hugging Face voice generation timed out. Please retry.") from exc
     except HTTPException:
         raise
-    except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="Voice generation timed out.") from exc
-    except httpx.RequestError as exc:
-        logger.warning("Hugging Face inference connection failed: %s", type(exc).__name__)
-        raise HTTPException(status_code=502, detail="Could not reach the voice inference service.") from exc
+    except Exception as exc:
+        logger.exception("Hugging Face Gradio inference failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=502,
+            detail="Could not generate audio from the Hugging Face voice Space. Check the Space status and HF token.",
+        ) from exc
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
